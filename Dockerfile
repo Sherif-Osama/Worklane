@@ -2,17 +2,17 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS restore
 WORKDIR /src
 
-COPY ["TeamManager.Api/TeamManager.Api.csproj", "TeamManager.Api/"]
-COPY ["TeamManager.Application/TeamManager.Application.csproj", "TeamManager.Application/"]
-COPY ["TeamManager.Domain/TeamManager.Domain.csproj", "TeamManager.Domain/"]
-COPY ["TeamManager.Infrastructure/TeamManager.Infrastructure.csproj", "TeamManager.Infrastructure/"]
+COPY ["Worklane.Api/Worklane.Api.csproj", "Worklane.Api/"]
+COPY ["Worklane.Application/Worklane.Application.csproj", "Worklane.Application/"]
+COPY ["Worklane.Domain/Worklane.Domain.csproj", "Worklane.Domain/"]
+COPY ["Worklane.Infrastructure/Worklane.Infrastructure.csproj", "Worklane.Infrastructure/"]
 
-RUN dotnet restore "TeamManager.Api/TeamManager.Api.csproj"
+RUN dotnet restore "Worklane.Api/Worklane.Api.csproj"
 
 FROM restore AS publish
 COPY . .
-WORKDIR /src/TeamManager.Api
-RUN dotnet publish "TeamManager.Api.csproj" \
+WORKDIR /src/Worklane.Api
+RUN dotnet publish "Worklane.Api.csproj" \
     --configuration Release \
     --output /app/publish \
     --no-restore \
@@ -33,4 +33,4 @@ COPY --from=publish --chown=$APP_UID:$APP_UID /app/publish .
 
 USER $APP_UID
 
-ENTRYPOINT ["dotnet", "TeamManager.Api.dll"]
+ENTRYPOINT ["dotnet", "Worklane.Api.dll"]

@@ -1,0 +1,137 @@
+﻿using MediatR;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Worklane.Application.Features.Tasks.TaskItem.Commands.AssignTask;
+using Worklane.Application.Features.Tasks.TaskItem.Commands.ChangeTaskPriority;
+using Worklane.Application.Features.Tasks.TaskItem.Commands.ChangeTaskStatus;
+using Worklane.Application.Features.Tasks.TaskItem.Commands.CreateTask;
+using Worklane.Application.Features.Tasks.TaskItem.Commands.DeleteTask;
+using Worklane.Application.Features.Tasks.TaskItem.Commands.RescheduleTask;
+using Worklane.Application.Features.Tasks.TaskItem.Commands.UnassignTask;
+using Worklane.Application.Features.Tasks.TaskItem.Commands.UpdateTask;
+using Worklane.Application.Features.Tasks.TaskItem.Queries.GetMyTasks;
+using Worklane.Application.Features.Tasks.TaskItem.Queries.GetTask;
+using Worklane.Application.Features.Tasks.TaskItem.Queries.GetTeamTasks;
+using Worklane.Application.Features.Tasks.TaskLabel.Command.RemoveTaskLabel;
+using Worklane.Application.Features.Tasks.TaskLabel.Commands.AddTaskLabel;
+
+namespace Worklane.Api.Controllers.Tasks
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    [Authorize]
+    public class TasksController(ISender sender) : ControllerBase
+    {
+        [HttpPost("/api/projects/{projectId:guid}/tasks")]
+        public async Task<IActionResult> CreateTask(Guid projectId, [FromBody] CreateTaskRequest request,
+            CancellationToken cancellationToken)
+        {
+            var taskId = await sender.Send(new CreateTaskCommand(projectId, request.Title, request.Description,
+                request.AssigneeUserId, request.StartDate, request.DueDate, request.Priority), cancellationToken);
+
+            return CreatedAtAction(nameof(GetById), new { taskId }, taskId);
+        }
+
+        [HttpPut("{taskId:long}")]
+        public async Task<IActionResult> UpdateTask(long taskId, [FromBody] UpdateTaskRequest request, CancellationToken cancellationToken)
+        {
+            await sender.Send(new UpdateTaskCommand(taskId, request.Title, request.Description), cancellationToken);
+
+            return NoContent();
+        }
+
+        [HttpPut("{taskId:long}/status")]
+        public async Task<IActionResult> ChangeTaskStatus(long taskId, [FromBody] ChangeTaskStatusRequest request, CancellationToken cancellationToken)
+        {
+            await sender.Send(new ChangeTaskStatusCommand(taskId, request.Status), cancellationToken);
+
+            return NoContent();
+        }
+
+        [HttpPut("{taskId:long}/schedule")]
+        public async Task<IActionResult> RescheduleTask(long taskId, [FromBody] RescheduleTaskRequest request,
+            CancellationToken cancellationToken)
+        {
+            await sender.Send(new RescheduleTaskCommand(taskId, request.StartDate, request.DueDate), cancellationToken);
+
+            return NoContent();
+        }
+
+        [HttpPut("{taskId:long}/priority")]
+        public async Task<IActionResult> ChangeTaskPriority(long taskId, [FromBody] ChangeTaskPriorityRequest request,
+            CancellationToken cancellationToken)
+        {
+            await sender.Send(new ChangeTaskPriorityCommand(taskId, request.Priority), cancellationToken);
+
+            return NoContent();
+        }
+
+        [HttpPut("{taskId:long}/assignee")]
+        public async Task<IActionResult> AssignTask(long taskId, [FromBody] AssignTaskRequest request, CancellationToken cancellationToken)
+        {
+            await sender.Send(new AssignTaskCommand(taskId, request.UserId), cancellationToken);
+
+            return NoContent();
+        }
+
+
+        [HttpDelete("{taskId:long}")]
+        public async Task<IActionResult> DeleteTask(long taskId, CancellationToken cancellationToken)
+        {
+            await sender.Send(new DeleteTaskCommand(taskId), cancellationToken);
+
+            return NoContent();
+
+        }
+
+        [HttpDelete("{taskId:long}/assignee")]
+        public async Task<IActionResult> UnassignTask(long taskId, CancellationToken cancellationToken)
+        {
+            await sender.Send(new UnassignTaskCommand(taskId), cancellationToken);
+
+            return NoContent();
+        }
+
+        [HttpGet("{taskId:long}")]
+        public async Task<ActionResult<GetTaskResponse>> GetById(long taskId, CancellationToken cancellationToken)
+        {
+            var response = await sender.Send(new GetTaskQuery(taskId), cancellationToken);
+
+            return Ok(response);
+        }
+
+        [HttpGet("my")]
+        public async Task<ActionResult<GetMyTasksResponse>> GetMyTasks([FromQuery] GetMyTasksQuery query, CancellationToken cancellationToken)
+        {
+            var response = await sender.Send(query, cancellationToken);
+
+            return Ok(response);
+        }
+
+        [HttpPost("{taskId:long}/labels/{labelId:long}")]
+        public async Task<IActionResult> AddTaskLabel(long taskId, long labelId, CancellationToken cancellationToken)
+        {
+            await sender.Send(new AddTaskLabelCommand(taskId, labelId), cancellationToken);
+
+            return NoContent();
+        }
+
+        [HttpDelete("{taskId:long}/labels/{labelId:long}")]
+        public async Task<IActionResult> RemoveTaskLabel(long taskId, long labelId, CancellationToken cancellationToken)
+        {
+            await sender.Send(new RemoveTaskLabelCommand(taskId, labelId), cancellationToken);
+
+            return NoContent();
+        }
+
+        [HttpGet("/api/teams/{teamId:guid}/tasks")]
+        public async Task<ActionResult<GetTeamTasksResponse>> GetTeamTasks(Guid teamId, [FromQuery] GetTeamTasksRequest request, CancellationToken cancellationToken)
+        {
+
+            var response = await sender.Send(new GetTeamTasksQuery(teamId, request.Search,
+                request.ProjectId, request.Status, request.Priority, request.Page, request.PageSize), cancellationToken);
+
+            return Ok(response);
+        }
+    }
+}

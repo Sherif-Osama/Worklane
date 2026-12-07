@@ -1,4 +1,4 @@
-name: TeamManager CI
+name: Worklane CI
 
 on:
   push:
@@ -38,20 +38,20 @@ jobs:
       - name: Restore dependencies
         run: >
           dotnet restore
-          TeamManager.UnitTest/TeamManager.UnitTest.csproj
+          Worklane.UnitTest/Worklane.UnitTest.csproj
 
       # 4. Build Unit Test project
       - name: Build
         run: >
           dotnet build
-          TeamManager.UnitTest/TeamManager.UnitTest.csproj
+          Worklane.UnitTest/Worklane.UnitTest.csproj
           --configuration Release
           --no-restore
 
       # 5. Run Unit Tests
       - name: Run Unit Tests
         run: |
-          dotnet test TeamManager.UnitTest/TeamManager.UnitTest.csproj \
+          dotnet test Worklane.UnitTest/Worklane.UnitTest.csproj \
             --configuration Release \
             --no-build \
             --no-restore \
@@ -119,20 +119,20 @@ jobs:
       - name: Restore dependencies
         run: >
           dotnet restore
-          TeamManager.IntegrationTest/TeamManager.IntegrationTest.csproj
+          Worklane.IntegrationTest/Worklane.IntegrationTest.csproj
 
       # 5. Build
       - name: Build
         run: >
           dotnet build
-          TeamManager.IntegrationTest/TeamManager.IntegrationTest.csproj
+          Worklane.IntegrationTest/Worklane.IntegrationTest.csproj
           --configuration Release
           --no-restore
 
       # 6. Run Integration Tests
       - name: Run Integration Tests
         run: |
-          dotnet test TeamManager.IntegrationTest/TeamManager.IntegrationTest.csproj \
+          dotnet test Worklane.IntegrationTest/Worklane.IntegrationTest.csproj \
             --configuration Release \
             --no-build \
             --no-restore \

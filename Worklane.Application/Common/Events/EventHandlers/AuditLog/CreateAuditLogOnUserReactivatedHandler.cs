@@ -1,0 +1,26 @@
+﻿using MediatR;
+using System.Text.Json;
+using Worklane.Application.Abstractions.AuditLog;
+using Worklane.Application.Common.AuditLog;
+using Worklane.Application.Common.EntityTypes;
+using Worklane.Domain.Common.Events.Users;
+
+namespace Worklane.Application.Common.Events.EventHandlers.AuditLog
+{
+    public sealed class CreateAuditLogOnUserReactivatedHandler(IAuditLogWriter auditLogWriter)
+        : INotificationHandler<DomainEventNotification<UserReactivatedDomainEvent>>
+    {
+        public Task Handle(DomainEventNotification<UserReactivatedDomainEvent> notification, CancellationToken cancellationToken)
+        {
+            var domainEvent = notification.DomainEvent;
+
+            var details = JsonSerializer.Serialize(new
+            {
+                reason = "Reactivate User"
+            });
+
+            return auditLogWriter.WriteAsync(AuditLogActions.UserReactivated, EntityType.User, domainEvent.UserId.ToString(),
+                details, cancellationToken);
+        }
+    }
+}

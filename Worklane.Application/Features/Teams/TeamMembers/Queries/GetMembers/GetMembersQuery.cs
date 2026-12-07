@@ -1,0 +1,12 @@
+﻿using MediatR;
+using Worklane.Application.Abstractions.Scopes;
+using Worklane.Domain.Enums;
+
+namespace Worklane.Application.Features.Teams.TeamMembers.Queries.GetMembers
+{
+    public sealed record GetMembersQuery(Guid TeamId, TeamMemberStatus? MemberStatus, int Page = 1, int PageSize = 20) : IRequest<GetMembersResponse>,
+        ITeamScopedRequest
+    {
+        public TeamRole[] RequiredRoles => [TeamRole.Owner, TeamRole.Viewer, TeamRole.Admin];
+    };
+}

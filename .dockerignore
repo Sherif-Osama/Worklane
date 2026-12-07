@@ -9,7 +9,7 @@
 **/obj/
 **/TestResults/
 publish/
-TeamManager.Tests/
+Worklane.Tests/
 
 # Keep the base appsettings.json: non-secret defaults are published with the API and
 # production environment variables override them. Exclude only machine-specific files.
