@@ -50,7 +50,7 @@ The API is designed for a separate client application. No frontend is included i
 
 ## Live Demo
 
-A live deployment runs on AWS EC2 and is updated automatically on every push to `main`:
+A live deployment runs on AWS EC2 (backed by AWS RDS for SQL Server and AWS S3 for attachments) and is updated automatically on every push to `main`:
 
 - **Swagger UI**: <http://13.61.56.182/swagger/index.html>
 - **Health check**: <http://13.61.56.182/health>
@@ -886,7 +886,7 @@ The runtime image listens on `http://0.0.0.0:8080`, installs `curl` for health c
 | `worklane` | `sherif172/worklane` | `80:8080` | Reads `.env`; depends on Redis; health check calls `/health`. |
 | `Cache-Service` | `redis:7-alpine` | Not published | AOF persistence enabled; named volume `redis-data`; health check uses `redis-cli ping`. |
 
-Both services join the bridge network `CachingNetwork`. Docker Compose does **not** start SQL Server; the API must be pointed at an external SQL Server instance through `.env` or the environment. The `.env` file is gitignored and must contain the configuration values described above, including the JWT key, connection string, SMTP settings, and storage settings.
+Both services join the bridge network `CachingNetwork`. Docker Compose does **not** start SQL Server; the API must be pointed at an external SQL Server instance (such as AWS RDS in production) through `.env` or the environment. The `.env` file is gitignored and must contain the configuration values described above, including the JWT key, connection string, SMTP settings, and storage settings.
 
 ### Run with Docker Compose
 
