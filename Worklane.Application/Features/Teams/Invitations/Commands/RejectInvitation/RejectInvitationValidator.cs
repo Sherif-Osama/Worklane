@@ -1,0 +1,18 @@
+using FluentValidation;
+
+namespace Worklane.Application.Features.Teams.Invitations.Commands.RejectInvitation
+{
+    public sealed class RejectInvitationValidator : AbstractValidator<RejectInvitationCommand>
+    {
+        public RejectInvitationValidator()
+        {
+            RuleFor(x => x.Token)
+                .NotEmpty()
+                .WithMessage("Invitation token is required.")
+                .Must(T => !string.IsNullOrWhiteSpace(T))
+                .WithMessage("Invitation token cannot be whitespace.")
+                .MaximumLength(500)
+                .WithMessage("Invitation token must not exceed 500 characters.");
+        }
+    }
+}

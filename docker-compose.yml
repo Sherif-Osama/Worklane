@@ -1,6 +1,6 @@
 services:
-  team-manager:
-    image: sherif172/team-manager
+  worklane:
+    image: sherif172/worklane
 
     ports:
       - target: 8080
