@@ -1,9 +1,9 @@
-# TeamManager
+# Worklane
 
 A REST API for managing teams, projects, and tasks, built with ASP.NET Core 10 using Clean Architecture, CQRS, and SQL Server.
 
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/)
-[![CI](https://github.com/Sherif-Osama/Team-Manager-System/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Sherif-Osama/Team-Manager-System/actions/workflows/ci.yml)
+[![CI](https://github.com/Sherif-Osama/Worklane/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Sherif-Osama/Worklane/actions/workflows/ci.yml)
 
 ## Table of Contents
 
@@ -27,7 +27,7 @@ A REST API for managing teams, projects, and tasks, built with ASP.NET Core 10 u
 
 ## Project Overview
 
-TeamManager is a backend API for organizing work across teams, projects, and tasks. It covers the full collaboration path: user accounts and authentication, team creation and invitations, project membership, task assignment and workflows, comments and mentions, checklists, attachments, notifications, and administrative role management.
+Worklane is a backend API for organizing work across teams, projects, and tasks. It covers the full collaboration path: user accounts and authentication, team creation and invitations, project membership, task assignment and workflows, comments and mentions, checklists, attachments, notifications, and administrative role management.
 
 The API is designed for a separate client application. No frontend is included in this repository. Browser access is restricted by a configured CORS allowlist, and notifications can be delivered in real time over SignalR.
 
@@ -166,10 +166,10 @@ The solution follows Clean Architecture with four production projects:
 
 | Layer | Project | Responsibility |
 |---|---|---|
-| Domain | `TeamManager.Domain` | Aggregates, entities, enums, domain events, and business rules. No project dependencies. |
-| Application | `TeamManager.Application` | Commands, queries, validators, pipeline behaviors, domain-event handlers, and abstractions. Depends on Domain. |
-| Infrastructure | `TeamManager.Infrastructure` | EF Core persistence, repositories, migrations, caching, authentication services, S3 storage, SMTP email, and background jobs. Depends on Application. |
-| Presentation | `TeamManager.Api` | Controllers, middleware, authentication configuration, rate limiting, Swagger, SignalR, and health checks. Depends on Application and Infrastructure. |
+| Domain | `Worklane.Domain` | Aggregates, entities, enums, domain events, and business rules. No project dependencies. |
+| Application | `Worklane.Application` | Commands, queries, validators, pipeline behaviors, domain-event handlers, and abstractions. Depends on Domain. |
+| Infrastructure | `Worklane.Infrastructure` | EF Core persistence, repositories, migrations, caching, authentication services, S3 storage, SMTP email, and background jobs. Depends on Application. |
+| Presentation | `Worklane.Api` | Controllers, middleware, authentication configuration, rate limiting, Swagger, SignalR, and health checks. Depends on Application and Infrastructure. |
 
 Dependencies point inward: Domain has no dependencies, Application depends only on Domain, and Infrastructure implements Application abstractions. The API composes the application and infrastructure at startup.
 
@@ -197,7 +197,7 @@ The Domain layer uses aggregate roots with encapsulated state transitions:
 - Child entities such as `TeamMember`, `TeamInvitation`, `ProjectMember`, `TaskComment`, `TaskChecklistItem`, `TaskAttachment`, and `TaskDependency` are modified through their aggregate. `Notification` and `NotificationPreference` are independent entities managed through the notification repository.
 - Domain events are recorded by aggregates and stored in memory until the unit of work saves changes.
 
-`TeamManagerDbContext.SaveChangesAsync` implements the dispatch flow:
+`WorklaneDbContext.SaveChangesAsync` implements the dispatch flow:
 
 1. Save entity changes.
 2. Collect and clear domain events from tracked aggregates.
@@ -221,23 +221,23 @@ Event handlers generate notifications, activity logs, audit logs, outbox email m
 flowchart TB
     CLIENT["REST / SignalR clients"]
 
-    subgraph API["TeamManager.Api"]
+    subgraph API["Worklane.Api"]
         MW["Middleware: CORS, security logging, exception handling, authentication, rate limiting"]
         CTRL["Controllers"]
         HUB["NotificationsHub"]
     end
 
-    subgraph APP["TeamManager.Application"]
+    subgraph APP["Worklane.Application"]
         PIPE["MediatR pipeline behaviors"]
         HANDLERS["Command and query handlers"]
         EVENTS["Domain event handlers"]
     end
 
-    subgraph DOMAIN["TeamManager.Domain"]
+    subgraph DOMAIN["Worklane.Domain"]
         MODEL["Aggregates, entities, business rules, domain events"]
     end
 
-    subgraph INFRA["TeamManager.Infrastructure"]
+    subgraph INFRA["Worklane.Infrastructure"]
         REPOS["Repositories and Unit of Work"]
         EF["EF Core DbContext"]
         CACHE["HybridCache service"]
@@ -302,8 +302,8 @@ Swagger is available in all environments.
 ## Repository Structure
 
 ```text
-TeamManager/
-├── TeamManager.Api/                 HTTP surface and application composition
+Worklane/
+├── Worklane.Api/                    HTTP surface and application composition
 │   ├── Authentication/              Current-user accessor
 │   ├── Controllers/                 Attribute-routed controllers
 │   ├── Extensions/                  Authentication, CORS, rate limiting, Swagger setup
@@ -312,7 +312,7 @@ TeamManager/
 │   ├── Properties/                  Launch profiles
 │   └── Program.cs                   Service registration and middleware pipeline
 │
-├── TeamManager.Application/         Use cases and application rules
+├── Worklane.Application/            Use cases and application rules
 │   ├── Abstractions/                Persistence, caching, authentication, storage, notifications
 │   ├── Common/
 │   │   ├── Behaviors/               MediatR pipeline behaviors
@@ -323,13 +323,13 @@ TeamManager/
 │   ├── Features/                    Vertical slices by module
 │   └── DependencyInjection.cs       MediatR, pipeline behaviors, validators
 │
-├── TeamManager.Domain/              Business domain model
+├── Worklane.Domain/                 Business domain model
 │   ├── Common/                      Entity and aggregate base classes, domain events
 │   ├── Entities/                    Users, teams, projects, tasks, roles, notifications, logs
 │   ├── Enums/                       Status, role, priority, and notification enums
 │   └── Exceptions/                  Domain exceptions
 │
-├── TeamManager.Infrastructure/      Technical implementations
+├── Worklane.Infrastructure/         Technical implementations
 │   ├── BackgroundJobs/              Outbox, invitation expiry, retention, cleanup
 │   ├── Communication/               SMTP configuration and email sender
 │   ├── Migrations/                  EF Core code-first migrations and model snapshot
@@ -341,11 +341,11 @@ TeamManager/
 │   ├── Storage/                     S3 file storage
 │   └── DependencyInjection.cs       Infrastructure service registration
 │
-├── TeamManager.UnitTest/            Isolated unit tests
-├── TeamManager.IntegrationTest/     End-to-end API tests with Testcontainers
+├── Worklane.UnitTest/               Isolated unit tests
+├── Worklane.IntegrationTest/        End-to-end API tests with Testcontainers
 ├── Dockerfile                       Multi-stage production image
 ├── docker-compose.yml               API and Redis services
-├── TeamManager.slnx                 Solution file
+├── Worklane.slnx                    Solution file
 └── .github/workflows/ci.yml         GitHub Actions CI workflow
 ```
 
@@ -389,7 +389,7 @@ The schema enforces important invariants at the database level:
 
 ### Migrations and Seed Data
 
-- Migrations live in `TeamManager.Infrastructure/Migrations`.
+- Migrations live in `Worklane.Infrastructure/Migrations`.
 - The API does not apply migrations automatically at startup; apply them explicitly or through the test harness.
 - Seed data creates the `SystemAdmin` and `User` roles and the five system permissions, with all five permissions granted to `SystemAdmin`.
 
@@ -510,23 +510,23 @@ The global limiter chains the per-IP and per-user partitions. Authentication pol
 The application uses `HybridCache`:
 
 - **L1** — in-process memory cache, with a local expiration of one minute.
-- **L2** — Redis when `ConnectionStrings:Redis` is configured; otherwise an in-memory distributed cache. The Redis instance name is `teammanager:`.
+- **L2** — Redis when `ConnectionStrings:Redis` is configured; otherwise an in-memory distributed cache. The Redis instance name is `worklane:`.
 
 Only queries implementing `ICacheableQuery` pass through `CachingBehavior`. Currently these are the team label and task checklist queries:
 
 | Query | Key | TTL | Tags |
 |---|---|---|---|
-| `GetLabelsQuery` | `teammanager:labels:team:{teamId}:search:{search}:page:{page}:pageSize:{pageSize}` | 30 minutes | `TeamLabels(teamId)` |
-| `GetLabelByIdQuery` | `teammanager:labels:team:{teamId}:label:{labelId}` | 30 minutes | `TeamLabels(teamId)` |
-| `GetTaskChecklistQuery` | `teammanager:tasks:checklist:{taskId}:search:{search}:isCompleted:{isCompleted}` | 10 minutes | `TaskChecklist(taskId)` |
+| `GetLabelsQuery` | `worklane:labels:team:{teamId}:search:{search}:page:{page}:pageSize:{pageSize}` | 30 minutes | `TeamLabels(teamId)` |
+| `GetLabelByIdQuery` | `worklane:labels:team:{teamId}:label:{labelId}` | 30 minutes | `TeamLabels(teamId)` |
+| `GetTaskChecklistQuery` | `worklane:tasks:checklist:{taskId}:search:{search}:isCompleted:{isCompleted}` | 10 minutes | `TaskChecklist(taskId)` |
 
 Authorization and permission checks use the same cache service:
 
 | Cached value | Key | TTL | Tags |
 |---|---|---|---|
-| Team authorization decision | `teammanager:auth:team:{teamId}:user:{userId}` | 5 minutes | `TeamAuthorization(teamId)`, `UserAuthorization(userId)` |
-| Project authorization decision | `teammanager:auth:project:{projectId}:user:{userId}` | 5 minutes | `ProjectAuthorization(projectId)`, `UserAuthorization(userId)` |
-| User permission codes | `teammanager:permissions:user:{userId}:codes` | 20 minutes | `UserPermissions(userId)`, `AllUserPermissions` |
+| Team authorization decision | `worklane:auth:team:{teamId}:user:{userId}` | 5 minutes | `TeamAuthorization(teamId)`, `UserAuthorization(userId)` |
+| Project authorization decision | `worklane:auth:project:{projectId}:user:{userId}` | 5 minutes | `ProjectAuthorization(projectId)`, `UserAuthorization(userId)` |
+| User permission codes | `worklane:permissions:user:{userId}:codes` | 20 minutes | `UserPermissions(userId)`, `AllUserPermissions` |
 
 ### Invalidation
 
@@ -757,20 +757,20 @@ Swagger is available at `/swagger` in all environments. The Swagger definition i
 1. Clone the repository and restore dependencies:
 
    ```bash
-   git clone https://github.com/Sherif-Osama/Team-Manager-System.git
-   cd Team-Manager-System
-   dotnet restore TeamManager.slnx
+   git clone https://github.com/Sherif-Osama/Worklane.git
+   cd Worklane
+   dotnet restore Worklane.slnx
    ```
 
 2. Supply the required configuration. The repository does not contain the JWT signing key, SMTP credentials, or production secrets. User secrets are the recommended local option:
 
    ```bash
-   dotnet user-secrets set "Jwt:Key" "<random-signing-key-of-at-least-32-bytes>" --project TeamManager.Api
-   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=TeamManager;Trusted_Connection=True;TrustServerCertificate=True" --project TeamManager.Api
-   dotnet user-secrets set "Email:Username" "<smtp-username>" --project TeamManager.Api
-   dotnet user-secrets set "Email:Password" "<smtp-password>" --project TeamManager.Api
-   dotnet user-secrets set "Email:FromEmail" "<sender@example.com>" --project TeamManager.Api
-   dotnet user-secrets set "Bootstrap:AdminSecret" "<bootstrap-secret>" --project TeamManager.Api
+   dotnet user-secrets set "Jwt:Key" "<random-signing-key-of-at-least-32-bytes>" --project Worklane.Api
+   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=Worklane;Trusted_Connection=True;TrustServerCertificate=True" --project Worklane.Api
+   dotnet user-secrets set "Email:Username" "<smtp-username>" --project Worklane.Api
+   dotnet user-secrets set "Email:Password" "<smtp-password>" --project Worklane.Api
+   dotnet user-secrets set "Email:FromEmail" "<sender@example.com>" --project Worklane.Api
+   dotnet user-secrets set "Bootstrap:AdminSecret" "<bootstrap-secret>" --project Worklane.Api
    ```
 
 3. Configure an AWS credentials profile named by `FileStorage:ProfileName` (the default configuration expects `teammanager-dev`) if attachments are needed.
@@ -779,13 +779,13 @@ Swagger is available at `/swagger` in all environments. The Swagger definition i
 
    ```bash
    dotnet tool install --global dotnet-ef
-   dotnet ef database update --project TeamManager.Infrastructure --startup-project TeamManager.Api
+   dotnet ef database update --project Worklane.Infrastructure --startup-project Worklane.Api
    ```
 
 ### Run the API
 
 ```bash
-dotnet run --project TeamManager.Api
+dotnet run --project Worklane.Api
 ```
 
 The default `http` launch profile listens on `http://localhost:5062` and opens Swagger in the browser. The Swagger UI is also available at `/swagger`.
@@ -810,10 +810,10 @@ The bootstrap endpoint requires an authenticated user with a confirmed email, a 
 
 ```bash
 # Unit tests (no external dependencies)
-dotnet test TeamManager.UnitTest/TeamManager.UnitTest.csproj
+dotnet test Worklane.UnitTest/Worklane.UnitTest.csproj
 
 # Integration tests (requires a running Docker daemon)
-dotnet test TeamManager.IntegrationTest/TeamManager.IntegrationTest.csproj
+dotnet test Worklane.IntegrationTest/Worklane.IntegrationTest.csproj
 ```
 
 ## Configuration
@@ -824,18 +824,18 @@ Configuration is read from standard ASP.NET Core sources: `appsettings.json`, `a
 
 | Key | Description | Required | Default / example |
 |---|---|---|---|
-| `ConnectionStrings:DefaultConnection` | SQL Server connection string | Yes | `Server=localhost;Database=TeamManager;Trusted_Connection=True;TrustServerCertificate=True` |
+| `ConnectionStrings:DefaultConnection` | SQL Server connection string | Yes | `Server=localhost;Database=Worklane;Trusted_Connection=True;TrustServerCertificate=True` |
 | `ConnectionStrings:Redis` | Redis connection for the L2 cache and the SignalR backplane | No | `localhost:6379`; omitted means in-memory distributed cache and in-process SignalR connection tracking |
 | `Jwt:Key` | HMAC-SHA256 signing key | Yes | Not present in the repository; provide via secrets or environment |
-| `Jwt:Issuer` | Expected JWT issuer | Yes | `TeamManager.Api` |
-| `Jwt:Audience` | Expected JWT audience | Yes | `TeamManager.Client` |
+| `Jwt:Issuer` | Expected JWT issuer | Yes | `Worklane.Api` |
+| `Jwt:Audience` | Expected JWT audience | Yes | `Worklane.Client` |
 | `Jwt:ExpirationMinutes` | Access-token lifetime in minutes | No | `15` |
 | `Jwt:RefreshTokenExpirationDays` | Refresh-token lifetime in days | No | `7` |
 | `Email:Host` | SMTP server host | Yes for email | `smtp.gmail.com` |
 | `Email:Port` | SMTP server port | Yes for email | `587` |
 | `Email:Username` | SMTP user name | Yes for email | Not present in the repository |
 | `Email:Password` | SMTP password | Yes for email | Not present in the repository |
-| `Email:FromName` | Sender display name | No | `Team-Manager` |
+| `Email:FromName` | Sender display name | No | `Worklane` |
 | `Email:FromEmail` | Sender email address | Yes for email | Not present in the repository |
 | `Email:UseSsl` | Use STARTTLS when `true`; otherwise no encryption | No | `true` |
 | `AppUrl:BaseUrl` | Base URL used in email links | Yes for email | `https://team-manager-app.com` |
@@ -883,7 +883,7 @@ The runtime image listens on `http://0.0.0.0:8080`, installs `curl` for health c
 
 | Service | Image | Ports | Notes |
 |---|---|---|---|
-| `team-manager` | `sherif172/team-manager` | `80:8080` | Reads `.env`; depends on Redis; health check calls `/health`. |
+| `worklane` | `sherif172/worklane` | `80:8080` | Reads `.env`; depends on Redis; health check calls `/health`. |
 | `Cache-Service` | `redis:7-alpine` | Not published | AOF persistence enabled; named volume `redis-data`; health check uses `redis-cli ping`. |
 
 Both services join the bridge network `CachingNetwork`. Docker Compose does **not** start SQL Server; the API must be pointed at an external SQL Server instance through `.env` or the environment. The `.env` file is gitignored and must contain the configuration values described above, including the JWT key, connection string, SMTP settings, and storage settings.
@@ -891,7 +891,7 @@ Both services join the bridge network `CachingNetwork`. Docker Compose does **no
 ### Run with Docker Compose
 
 ```bash
-docker build -t sherif172/team-manager .
+docker build -t sherif172/worklane .
 docker compose up -d
 ```
 
@@ -901,7 +901,7 @@ The API is then available at `http://localhost`, with the health endpoint at `ht
 
 ### Unit Tests
 
-`TeamManager.UnitTest` contains **645 passing tests** (verified locally) and has no external dependencies. The suite covers:
+`Worklane.UnitTest` contains **647 passing tests** (verified locally) and has no external dependencies. The suite covers:
 
 - domain aggregate behavior and invariants (`User`, `Team`, `Project`, `TaskItem`, `Role`, `RefreshToken`, `Notification`);
 - command validators and command handlers with mocked repositories and services (Moq);
@@ -913,9 +913,9 @@ The API is then available at `http://localhost`, with the health endpoint at `ht
 
 ### Integration Tests
 
-`TeamManager.IntegrationTest` runs the real HTTP pipeline through `WebApplicationFactory<Api.Program>`:
+`Worklane.IntegrationTest` runs the real HTTP pipeline through `WebApplicationFactory<Api.Program>`:
 
-- **Database**: four `Testcontainers.MsSql` containers (`mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04`, database `TeamManager_Test`), one per xUnit collection (`Teams`, `Tasks`, `Projects`, `Users`), each with a fixed container name.
+- **Database**: four `Testcontainers.MsSql` containers (`mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04`, database `Worklane_Test`), one per xUnit collection (`Teams`, `Tasks`, `Projects`, `Users`), each with a fixed container name.
 - **Schema**: real EF Core migrations are applied once when the fixture starts.
 - **Isolation**: Respawn resets data before every test, ignoring `__EFMigrationsHistory`, `Roles`, `Permissions`, and `RolePermissions`.
 - **Test configuration**: a dedicated test JWT key and issuer/audience, an in-memory configuration source, raised rate limits, and removal of hosted background jobs.
@@ -927,30 +927,30 @@ Docker must be running for the integration suite. The suite is executed in CI on
 ### Test Execution
 
 ```bash
-dotnet test TeamManager.UnitTest/TeamManager.UnitTest.csproj
-dotnet test TeamManager.IntegrationTest/TeamManager.IntegrationTest.csproj
+dotnet test Worklane.UnitTest/Worklane.UnitTest.csproj
+dotnet test Worklane.IntegrationTest/Worklane.IntegrationTest.csproj
 ```
 
 Both test projects reference `coverlet.collector`. CI runs the unit suite with XPlat Code Coverage collection, uploads the `.trx` result files, and generates an HTML coverage report for the unit suite.
 
 ## CI/CD
 
-The repository contains two GitHub Actions workflows: `.github/workflows/ci.yml` (`TeamManager CI`) and `.github/workflows/deploy.yml` (`Deploy`).
+The repository contains two GitHub Actions workflows: `.github/workflows/ci.yml` (`Worklane CI`) and `.github/workflows/deploy.yml` (`Deploy`).
 
 **Triggers**
 
-- `TeamManager CI` — pull requests and pushes to `main`, plus manual `workflow_dispatch`.
+- `Worklane CI` — pull requests and pushes to `main`, plus manual `workflow_dispatch`.
 - `Deploy` — pushes to `main` and manual `workflow_dispatch`.
 
 Both workflows use read-only repository permissions and cancel superseded runs for the same workflow and ref.
 
 | Workflow | Job | Runner | Timeout | Steps |
 |---|---|---|---|---|
-| `TeamManager CI` | `Build and Unit Tests` | `ubuntu-24.04` | 20 min | Checkout, .NET 10 setup, restore/build/test the unit project in Release with TRX logging and code coverage, upload test results and an HTML coverage report. |
-| `TeamManager CI` | `Integration Tests` | `ubuntu-24.04` | 45 min | Runs after the unit job; checks Docker, restore/build/test the integration project in Release with TRX logging, uploads results. |
-| `Deploy` | `Build and Deploy` | `ubuntu-24.04` | 20 min | Checkout, build the image and push it to Docker Hub (`latest` and commit-SHA tags), copy `docker-compose.yml` to the EC2 host over SSH, pull and redeploy the stack, verify `/health`. |
+| `Worklane CI` | `Build and Unit Tests` | `ubuntu-24.04` | 20 min | Checkout, .NET 10 setup, restore/build/test the unit project in Release with TRX logging and code coverage, upload test results and an HTML coverage report. |
+| `Worklane CI` | `Integration Tests` | `ubuntu-24.04` | 45 min | Runs after the unit job; checks Docker, restore/build/test the integration project in Release with TRX logging, uploads results. |
+| `Deploy` | `Build and Deploy` | `ubuntu-24.04` | 20 min | Checkout, build the image and push it to Docker Hub (`latest` and commit-SHA tags), copy `docker-compose.yml` to `/home/ubuntu/worklane` on the EC2 host over SSH, pull and redeploy the stack, verify `/health`. |
 
-The Deploy workflow requires the `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `EC2_HOST`, `EC2_USER`, and `EC2_SSH_KEY` secrets; an optional `DEPLOY_DIR` variable overrides the server path (default `/home/ubuntu/team-manager`).
+The Deploy workflow requires the `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `EC2_HOST`, `EC2_USER`, and `EC2_SSH_KEY` secrets.
 
 ## Engineering Decisions
 
