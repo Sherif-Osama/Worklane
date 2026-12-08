@@ -749,7 +749,7 @@ Swagger is available at `/swagger` in all environments. The Swagger definition i
 | SQL Server | Primary database. A local instance or container is sufficient. |
 | Docker (optional) | Run the integration tests; Testcontainers starts SQL Server. |
 | Redis (optional) | Distributed L2 cache and SignalR backplane. Without it, an in-memory distributed cache and in-process SignalR connection tracking are used. |
-| AWS credentials profile | Required for attachment upload/download through S3. |
+| AWS credentials | Required for attachment upload/download through S3 (access keys, profile, environment variables, or IAM role). |
 | SMTP account | Required for email delivery (confirmation, invitations, password reset, account emails). |
 
 ### Setup
@@ -773,7 +773,7 @@ Swagger is available at `/swagger` in all environments. The Swagger definition i
    dotnet user-secrets set "Bootstrap:AdminSecret" "<bootstrap-secret>" --project Worklane.Api
    ```
 
-3. Configure an AWS credentials profile named by `FileStorage:ProfileName` (the default configuration expects `teammanager-dev`) if attachments are needed.
+3. If attachments are needed, supply AWS credentials via `FileStorage:AccessKey` and `FileStorage:SecretKey`, an AWS credentials profile named by `FileStorage:ProfileName` (`teammanager-dev` by default), or the standard AWS credential chain (environment variables or EC2 IAM role).
 
 4. Apply the database migrations. The API does not run migrations at startup:
 
@@ -842,7 +842,9 @@ Configuration is read from standard ASP.NET Core sources: `appsettings.json`, `a
 | `Bootstrap:AdminSecret` | Secret required by the bootstrap endpoint | Yes to bootstrap | Not present in the repository; provide via secrets or environment |
 | `FileStorage:BucketName` | S3 bucket for attachments | Yes for attachments | A bucket name |
 | `FileStorage:Region` | AWS region for S3 | Yes for attachments | `eu-north-1` |
-| `FileStorage:ProfileName` | AWS credentials profile name | Yes for attachments | `teammanager-dev` |
+| `FileStorage:ProfileName` | AWS credentials profile name | No (alternative to access keys / IAM role) | `teammanager-dev` |
+| `FileStorage:AccessKey` | Direct AWS access key ID | No (alternative to profile / IAM role) | Not present in the repository; provide via secrets or environment |
+| `FileStorage:SecretKey` | Direct AWS secret access key | No (alternative to profile / IAM role) | Not present in the repository; provide via secrets or environment |
 | `Cors:AllowedOrigins` | Allowed browser origins | Yes for browser clients | `["https://team-manager-app.com", "http://localhost:5173"]` |
 | `AllowedHosts` | ASP.NET Core host filtering | No | `*` |
 
@@ -973,6 +975,6 @@ The Deploy workflow requires the `DOCKERHUB_USERNAME`, `DOCKERHUB_TOKEN`, `EC2_H
 - SQL Server is the only configured persistence provider. Migrations target SQL Server.
 - Docker Compose does not include a SQL Server service; an external database is required.
 - Rate limiting is in-process, so limits are enforced per application instance.
-- Attachment storage is S3-only. The `FileStorage:Provider` setting does not select another implementation, and attachments require a resolvable AWS credentials profile.
+- Attachment storage is S3-only. The `FileStorage:Provider` setting does not select another implementation.
 - Cache invalidation is best-effort. Failed invalidations are logged and not retried; stale entries expire by TTL.
 - Integration tests run in four parallel collections (`Teams`, `Tasks`, `Projects`, `Users`), each with its own SQL Server container; tests within a collection still share one database.
