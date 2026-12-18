@@ -16,41 +16,18 @@ namespace Worklane.Infrastructure.BackgroundJobs.ProcessOutboxMessages.OutboxMes
             var now = DateTime.UtcNow;
             var leaseId = Guid.NewGuid();
             var leaseExpiresAtUtc = now.Add(LeaseDuration);
-            //this process need to optimizetion 
-            //-1. Get candidate messages in a batch
-            //-2. Try to lease each candidate message
-            //-3. Process the leased messages
-            //-4. Save changes to the database
-            var candidateIds = await context.OutboxMessages.AsNoTracking().Where(message =>
-                    message.ProcessedOnUtc == null && message.FailedOnUtc == null &&
-                    message.NextAttemptOnUtc <= now &&
-                    (message.LeaseExpiresAtUtc == null || message.LeaseExpiresAtUtc <= now))
-                .OrderBy(message => message.OccurredOnUtc)
-                .Take(BatchSize)
-                .Select(message => message.Id)
-                .ToListAsync(cancellationToken);
 
-            foreach (var candidateId in candidateIds)
-            {
-                await context.OutboxMessages
-                    .Where(message => message.Id == candidateId &&
-                        message.ProcessedOnUtc == null && message.FailedOnUtc == null &&
-                        message.NextAttemptOnUtc <= now &&
-                        (message.LeaseExpiresAtUtc == null || message.LeaseExpiresAtUtc <= now))
-                    .ExecuteUpdateAsync(updates => updates
-                        .SetProperty(message => message.LeaseId, leaseId)
-                        .SetProperty(message => message.LeaseExpiresAtUtc, leaseExpiresAtUtc), cancellationToken);
-            }
+            var messages = await context.OutboxMessages.FromSqlInterpolated($@" WITH MessagesToClaim AS ( SELECT TOP ({BatchSize}) * 
+               FROM dbo.OutboxMessages WITH (UPDLOCK, READPAST, ROWLOCK) WHERE ProcessedOnUtc IS NULL AND FailedOnUtc IS NULL 
+                AND NextAttemptOnUtc <= {now} AND (LeaseExpiresAtUtc IS NULL OR LeaseExpiresAtUtc <= {now}) ORDER BY OccurredOnUtc )
+                UPDATE MessagesToClaim
+                SET LeaseId = {leaseId},
+                LeaseExpiresAtUtc = {leaseExpiresAtUtc}
+                OUTPUT INSERTED.*;
+                        ").ToListAsync(cancellationToken);
 
-            var messages = await context.OutboxMessages
-                .Where(message => message.LeaseId == leaseId)
-                .OrderBy(message => message.OccurredOnUtc)
-                .ToListAsync(cancellationToken);
-
-            foreach (var message in messages)
-            {
+            foreach (var message in messages.OrderBy(m => m.OccurredOnUtc))
                 await ProcessOneAsync(message, cancellationToken);
-            }
 
             await context.SaveChangesAsync(cancellationToken);
         }
